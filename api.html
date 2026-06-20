@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Category Wise Product Gallery</title>
+
+<link rel="stylesheet"
+href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+
+<style>
+
+body{
+    font-family: Arial, sans-serif;
+    background-image:url("https://thumbs.dreamstime.com/b/purple-pink-soft-color-mixed-background-painting-art-pastel-abstract-colorful-art-wallpaper-purple-abstract-colorful-bright-color-117208129.jpg");
+    background-size:cover;
+    background-position:center;
+    padding:20px;
+}
+
+h1{
+    text-align:center;
+    color:hsl(20,81%,47%);
+    margin-bottom:25px;
+}
+
+.search-container{
+    position:relative;
+    width:320px;
+    margin:0 auto 25px;
+}
+
+.search-container input{
+    width:100%;
+    padding:10px 40px 10px 10px;
+    border:2px solid hsl(214,51%,44%);
+    border-radius:8px;
+    font-size:15px;
+    box-sizing:border-box;
+}
+
+.search-container i{
+    position:absolute;
+    right:12px;
+    top:50%;
+    transform:translateY(-50%);
+    color:#000;
+}
+
+.category-title{
+    
+    color:rgb(57, 49, 49);
+    padding:12px;
+    border-radius:8px;
+    text-align:left;
+    margin:30px auto 15px;
+    max-width:1200px;
+}
+
+.category-products{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+    max-width:1200px;
+    margin:auto;
+}
+
+.card{
+    background:rgb(66,234,211);
+    border:2px solid hsl(214,51%,44%);
+    border-radius:12px;
+    padding:15px;
+    text-align:center;
+    cursor:pointer;
+    box-shadow:0 0 20px rgba(7,7,239,0.3);
+    transition:0.3s;
+}
+
+.card:hover{
+    transform:translateY(-7px);
+    box-shadow:0 0 20px rgb(4,205,54);
+}
+
+.card img{
+    width:100%;
+    height:180px;
+    object-fit:cover;
+    border-radius:10px;
+}
+
+.card h3{
+    font-size:16px;
+    color:#333;
+    margin:10px 0;
+}
+
+.price{
+    display:inline-block;
+    background:hsl(214,51%,44%);
+    color:white;
+    padding:6px 12px;
+    border-radius:20px;
+}
+
+#details{
+    display:none;
+    max-width:900px;
+    margin:20px auto;
+    background:white;
+    padding:20px;
+    border-radius:12px;
+    text-align:center;
+    box-shadow:0 0 15px rgba(0,0,0,0.2);
+}
+
+#details img{
+    width:350px;
+    max-width:100%;
+    border-radius:10px;
+}
+
+#details h2{
+    margin:15px 0;
+}
+
+#details p{
+    margin:10px 0;
+}
+
+</style>
+</head>
+
+<body>
+
+<h1>Category Wise Product Gallery</h1>
+
+<div class="search-container">
+    <input
+        type="text"
+        id="search"
+        placeholder="Search products...">
+    <i class="fa-solid fa-magnifying-glass"></i>
+</div>
+
+<div id="details"></div>
+
+<div id="products"></div>
+
+<script>
+
+let allProducts = [];
+
+const productsContainer =
+document.getElementById("products");
+
+const details =
+document.getElementById("details");
+
+function showDetails(product){
+
+    details.style.display = "block";
+
+    details.innerHTML = `
+        <img src="${product.thumbnail}" alt="${product.title}">
+
+        <h2>${product.title}</h2>
+
+        <p>${product.description}</p>
+
+        <p class="price">$${product.price}</p>
+
+        <p><strong>Category:</strong>
+        ${product.category}</p>
+
+        <p><strong>Rating:</strong>
+        ${product.rating}</p>
+
+        <p><strong>Stock:</strong>
+        ${product.stock}</p>
+    `;
+
+    window.scrollTo({
+        top:0,
+        behavior:"smooth"
+    });
+}
+
+async function loadCategoryWiseProducts(){
+
+    try{
+
+        const categoryResponse =
+        await fetch(
+        "https://dummyjson.com/products/categories"
+        );
+
+        const categories =
+        await categoryResponse.json();
+
+        productsContainer.innerHTML = "";
+
+        allProducts = [];
+
+        for(const category of categories){
+
+            const productResponse =
+            await fetch(
+            `https://dummyjson.com/products/category/${category.slug}`
+            );
+
+            const data =
+            await productResponse.json();
+
+            allProducts.push(...data.products);
+
+            const section =
+            document.createElement("section");
+
+            section.innerHTML = `
+                <h2 class="category-title">
+                    ${category.name}
+                </h2>
+
+                <div
+                    class="category-products"
+                    id="${category.slug}">
+                </div>
+            `;
+
+            productsContainer.appendChild(section);
+
+            const categoryContainer =
+            document.getElementById(category.slug);
+
+            data.products.forEach(product => {
+
+                const card =
+                document.createElement("div");
+
+                card.className = "card";
+
+                card.innerHTML = `
+                    <img
+                        src="${product.thumbnail}"
+                        alt="${product.title}">
+
+                    <h3>${product.title}</h3>
+
+                    <p class="price">
+                        $${product.price}
+                    </p>
+                `;
+
+                card.addEventListener(
+                    "click",
+                    () => showDetails(product)
+                );
+
+                categoryContainer.appendChild(card);
+
+            });
+
+        }
+
+    }catch(error){
+
+        productsContainer.innerHTML =
+        "<h2>Failed to load products.</h2>";
+
+        console.error(error);
+
+    }
+
+}
+
+document
+.getElementById("search")
+.addEventListener("input",function(){
+
+    const text =
+    this.value.toLowerCase();
+
+    const cards =
+    document.querySelectorAll(".card");
+
+    cards.forEach(card => {
+
+        const title =
+        card.querySelector("h3")
+        .textContent
+        .toLowerCase();
+
+        if(title.includes(text)){
+            card.style.display = "block";
+        }
+        else{
+            card.style.display = "none";
+        }
+
+    });
+
+});
+
+loadCategoryWiseProducts();
+
+</script>
+
+</body>
+</html>
